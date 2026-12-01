@@ -1,0 +1,38 @@
+# A regular tool: ships a script and an optional systemd unit.
+name: diskwatch
+version: 1.0.0
+release: 1
+summary: Report filesystems above a disk usage threshold
+description: |
+  diskwatch prints every mounted filesystem whose usage is at or above a
+  threshold (default 90 percent) and exits non-zero when any is over the
+  limit, so it can be run from a systemd unit, cron or a monitoring agent.
+license: MIT
+maintainer: Shammy Kumar <shammykr@users.noreply.github.com>
+homepage: https://github.com/shammykr/multi-distro-packager
+architecture: all            # all | native
+
+files:
+  - src: diskwatch
+    dest: bin/diskwatch       # relative to the target's install prefix
+    mode: "0755"
+
+systemd_unit: diskwatch.service   # @PREFIX@ is replaced per target
+
+# A string means "same package name everywhere"; a mapping gives per-distro names.
+dependencies:
+  - name: coreutils
+    debian: null        # Essential on Debian/Ubuntu; lintian rejects depending on it
+  - debian: gawk
+    rhel: gawk
+    suse: gawk
+    nix: gawk
+
+# Run inside each container after install to prove the package works.
+smoke_test: diskwatch --version
+
+profiles:
+  debian: { prefix: /usr, systemd: true }
+  rhel:   { prefix: /usr, systemd: true }
+  suse:   { prefix: /usr, systemd: false }
+  nix:    { systemd: true }

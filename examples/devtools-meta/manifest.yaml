@@ -1,0 +1,41 @@
+# A meta-package: no files, only dependencies with per-distro names.
+name: mdp-devtools
+version: 1.0.0
+release: 1
+summary: C development toolchain with curl, zlib and OpenSSL headers
+description: |
+  Meta-package that installs a C toolchain (gcc, make, pkg-config), git, and
+  the development headers for libcurl, zlib and OpenSSL, using each
+  distribution's own package names.
+license: MIT
+maintainer: Shammy Kumar <shammykr@users.noreply.github.com>
+homepage: https://github.com/shammykr/multi-distro-packager
+
+dependencies:
+  - git
+  - gcc
+  - name: make
+    nix: gnumake
+  - debian: pkgconf
+    rhel: pkgconf-pkg-config
+    suse: pkg-config
+    nix: pkg-config
+  - debian: libcurl4-openssl-dev
+    rhel: libcurl-devel
+    suse: libcurl-devel
+    nix: curl.dev
+  - debian: zlib1g-dev
+    rhel: zlib-devel
+    suse: zlib-devel
+    nix: zlib.dev
+  - debian: libssl-dev
+    rhel: openssl-devel
+    suse: libopenssl-devel
+    nix: openssl.dev
+
+smoke_test: git --version && make --version && gcc --version && pkg-config --version
+
+profiles:
+  debian: { prefix: /usr }
+  rhel:   { prefix: /usr }
+  suse:   { prefix: /usr }

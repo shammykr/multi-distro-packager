@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multi-distro-packager"
+version = "0.1.0"
+description = "One manifest to DEB, RPM and Nix packages with install tests and release channels"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["click>=8.1", "PyYAML>=6.0"]
+
+[project.scripts]
+mdp = "mdp.cli:cli"
+
+[tool.setuptools]
+packages = ["mdp"]

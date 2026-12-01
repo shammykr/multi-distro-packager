@@ -1,0 +1,25 @@
+#!/bin/sh
+# diskwatch - report mounted filesystems whose usage is at or above a threshold.
+# Exits 1 when any filesystem is over the limit, so it can drive alerts.
+set -eu
+
+VERSION="1.0.0"
+THRESHOLD="${DISKWATCH_THRESHOLD:-90}"
+
+case "${1:-}" in
+    --version) echo "diskwatch $VERSION"; exit 0 ;;
+    -h|--help) echo "usage: diskwatch [--threshold PERCENT] [--version]"; exit 0 ;;
+    --threshold) THRESHOLD="${2:?--threshold needs a value}" ;;
+    "") ;;
+    *) echo "diskwatch: unknown argument '$1'" >&2; exit 2 ;;
+esac
+
+df -P -x tmpfs -x devtmpfs -x squashfs | awk -v limit="$THRESHOLD" '
+    NR > 1 {
+        use = $5; sub("%", "", use)
+        if (use + 0 >= limit + 0) {
+            printf "WARN %s is %s%% full (limit %s%%)\n", $6, use, limit
+            over = 1
+        }
+    }
+    END { exit over }'

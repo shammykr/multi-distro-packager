@@ -1,0 +1,8 @@
+[Unit]
+Description=Report filesystems above the disk usage threshold
+Documentation=https://github.com/shammykr/multi-distro-packager
+
+[Service]
+Type=oneshot
+Environment=DISKWATCH_THRESHOLD=90
+ExecStart=@PREFIX@/bin/diskwatch
