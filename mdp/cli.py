@@ -116,3 +116,25 @@ def lint(targets: tuple[str, ...], dist: Path) -> None:
     if not all(r.passed for r in results):
         raise SystemExit(1)
 
+
+@cli.command("publish")
+@click.option("--channel", required=True, type=click.Choice(["stable", "beta"]),
+              help="Release channel to publish into.")
+@dist_option
+@click.option("--repo", "repo_root", default="repo", show_default=True,
+              type=click.Path(file_okay=False, path_type=Path), help="Repository root directory.")
+@click.option("--base-url", default=None,
+              help="URL the repo root is served at, used in the generated .list/.repo files "
+                   "(default: file:// URL of --repo).")
+def publish_cmd(channel: str, dist: Path, repo_root: Path, base_url: str | None) -> None:
+    """Publish built .deb/.rpm files into apt and yum repos under repo/<channel>/."""
+    from .publish import publish
+
+    try:
+        published = publish(dist, repo_root, channel, base_url)
+    except ToolError as exc:
+        raise click.ClickException(str(exc))
+    if not published:
+        raise click.ClickException(f"no .deb or .rpm files found under {dist}/")
+    for path in published:
+        click.echo(f"  published {path}")
