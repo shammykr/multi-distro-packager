@@ -97,3 +97,22 @@ def test_cmd(targets: tuple[str, ...], dist: Path) -> None:
     if not all(r.passed for r in results):
         raise SystemExit(1)
 
+
+@cli.command()
+@targets_option
+@dist_option
+def lint(targets: tuple[str, ...], dist: Path) -> None:
+    """Run lintian, rpmlint and `nix flake check`; exit non-zero on errors."""
+    from .lint import lint_one
+
+    results = [lint_one(t, dist / t) for t in targets or TARGETS]
+    for r in results:
+        click.echo(f"=== {r.target}: {r.tool} ===")
+        click.echo(r.output.rstrip() or "(no findings)")
+    _print_table(
+        ["TARGET", "LINTER", "RESULT"],
+        [[r.target, r.tool, "PASS" if r.passed else "FAIL"] for r in results],
+    )
+    if not all(r.passed for r in results):
+        raise SystemExit(1)
+

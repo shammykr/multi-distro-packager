@@ -1,0 +1,13 @@
+# rpmlint settings applied by `mdp lint`. Everything else rpmlint reports as an
+# error still fails the lint.
+
+# The spell checker flags ordinary technical words (systemd, toolchain, zlib).
+UseEnchant = false
+
+Filters = [
+    # Packages are signed when the repository is signed, not at build time.
+    'no-signature',
+    # Meta-packages exist to pull in -devel/library packages by name.
+    'explicit-lib-dependency',
+    'devel-dependency',
+]

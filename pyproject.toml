@@ -16,3 +16,6 @@ mdp = "mdp.cli:cli"
 
 [tool.setuptools]
 packages = ["mdp"]
+
+[tool.setuptools.package-data]
+mdp = ["rpmlint.toml"]
