@@ -66,3 +66,34 @@ def build(manifest: Path, targets: tuple[str, ...], dist: Path) -> None:
         indent=2,
     ))
 
+
+def _read_build_info(dist: Path) -> dict:
+    info = dist / BUILD_INFO
+    if not info.exists():
+        raise click.ClickException(f"{info} not found; run `mdp build MANIFEST` first")
+    return json.loads(info.read_text())
+
+
+@cli.command("test")
+@targets_option
+@dist_option
+def test_cmd(targets: tuple[str, ...], dist: Path) -> None:
+    """Install each artifact in a container for its distribution."""
+    from .installtest import run_all
+
+    info = _read_build_info(dist)
+    try:
+        results = run_all(list(targets or TARGETS), dist, info["name"], info.get("smoke_test"))
+    except ToolError as exc:
+        raise click.ClickException(str(exc))
+    for r in results:
+        if not r.passed:
+            tail = "\n".join(r.log.rstrip().splitlines()[-25:])
+            click.echo(f"--- {r.target} ({r.image}) failed; last lines:\n{tail}\n", err=True)
+    _print_table(
+        ["TARGET", "IMAGE", "RESULT", "TIME"],
+        [[r.target, r.image, "PASS" if r.passed else "FAIL", f"{r.seconds:.1f}s"] for r in results],
+    )
+    if not all(r.passed for r in results):
+        raise SystemExit(1)
+
