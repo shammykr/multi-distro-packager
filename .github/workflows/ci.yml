@@ -1,0 +1,105 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  package:
+    name: ${{ matrix.target }} / ${{ matrix.example }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [debian, rhel, suse, nix]
+        example: [diskwatch, devtools-meta]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install packaging tools
+        if: matrix.target != 'nix'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dpkg-dev rpm lintian rpmlint
+
+      - name: Install Nix
+        if: matrix.target == 'nix'
+        uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: experimental-features = nix-command flakes
+
+      - name: Install mdp
+        run: pip install .
+
+      - name: Build
+        run: mdp build examples/${{ matrix.example }}/manifest.yaml --target ${{ matrix.target }}
+
+      - name: Lint
+        run: mdp lint --target ${{ matrix.target }}
+
+      - name: Install test
+        run: mdp test --target ${{ matrix.target }}
+
+      - name: Upload packages
+        if: matrix.target != 'nix'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}-${{ matrix.example }}
+          path: dist/${{ matrix.target }}/
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    env:
+      # Tags (v*) publish to stable; every push to main publishes to beta.
+      CHANNEL: ${{ startsWith(github.ref, 'refs/tags/v') && 'stable' || 'beta' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install repo tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apt-utils createrepo-c
+
+      - name: Install mdp
+        run: pip install .
+
+      - name: Download tested packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dist-debian-*
+          path: dist/debian
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-rhel-*
+          path: dist/rhel
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-suse-*
+          path: dist/suse
+          merge-multiple: true
+
+      - name: Publish to ${{ env.CHANNEL }}
+        run: mdp publish --channel "$CHANNEL"
+
+      - name: Upload repository
+        uses: actions/upload-artifact@v4
+        with:
+          name: repo-${{ env.CHANNEL }}
+          path: repo/
