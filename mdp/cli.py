@@ -7,12 +7,12 @@ from pathlib import Path
 
 import click
 
-from . import __version__, deb, rpm
+from . import __version__, deb, nix, rpm
 from .manifest import ManifestError, load
 from .targets import TARGETS
 from .util import ToolError, fresh_dir
 
-BUILDERS = {"deb": deb.build, "rpm": rpm.build}
+BUILDERS = {"deb": deb.build, "rpm": rpm.build, "nix": nix.build}
 BUILD_INFO = "build-info.json"
 
 targets_option = click.option(
@@ -53,7 +53,7 @@ def build(manifest: Path, targets: tuple[str, ...], dist: Path) -> None:
         raise click.ClickException(str(exc))
     kind = "meta-package" if m.is_meta else "package"
     click.echo(f"Building {kind} {m.name} {m.version}-{m.release}")
-    for name in targets or [t for t in TARGETS if TARGETS[t].family in BUILDERS]:
+    for name in targets or TARGETS:
         out_dir = fresh_dir(dist / name)
         try:
             artifact = BUILDERS[TARGETS[name].family](m, name, out_dir)
